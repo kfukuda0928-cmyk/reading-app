@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>読書管理</title>
+
+<style>
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif;
+    background: #f5f5f7;
+    color: #222;
+}
+
+header {
+    background: #222;
+    color: white;
+    padding: 18px;
+    text-align: center;
+    font-size: 22px;
+    font-weight: bold;
+}
+
+.container {
+    max-width: 700px;
+    margin: auto;
+    padding: 16px;
+}
+
+.card {
+    background: white;
+    border-radius: 14px;
+    padding: 18px;
+    margin-bottom: 16px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+}
+
+h2 {
+    margin-top: 0;
+    font-size: 19px;
+}
+
+label {
+    display: block;
+    margin-top: 12px;
+    margin-bottom: 5px;
+    font-weight: bold;
+    font-size: 14px;
+}
+
+input, textarea, select {
+    width: 100%;
+    padding: 11px;
+    border: 1px solid #ccc;
+    border-radius: 8px;
+    font-size: 16px;
+}
+
+textarea {
+    height: 90px;
+    resize: vertical;
+}
+
+button {
+    width: 100%;
+    margin-top: 16px;
+    padding: 13px;
+    border: none;
+    border-radius: 9px;
+    background: #222;
+    color: white;
+    font-size: 16px;
+    font-weight: bold;
+}
+
+.book {
+    border-top: 1px solid #ddd;
+    padding: 16px 0;
+}
+
+.book:first-child {
+    border-top: none;
+}
+
+.book-title {
+    font-size: 18px;
+    font-weight: bold;
+}
+
+.book-author {
+    color: #666;
+    margin-top: 4px;
+}
+
+.rating {
+    color: #e5a100;
+    margin-top: 6px;
+}
+
+.book-date {
+    font-size: 13px;
+    color: #777;
+    margin-top: 5px;
+}
+
+.book-comment {
+    margin-top: 10px;
+    white-space: pre-wrap;
+}
+
+.delete {
+    background: #ddd;
+    color: #333;
+    font-size: 13px;
+    padding: 8px;
+    margin-top: 10px;
+}
+
+.search {
+    margin-bottom: 15px;
+}
+
+.count {
+    font-size: 18px;
+    font-weight: bold;
+}
+</style>
+</head>
+
+<body>
+
+<header>📚 読書管理</header>
+
+<div class="container">
+
+<div class="card">
+
+<h2>本を登録</h2>
+
+<label>タイトル</label>
+<input id="title" type="text" placeholder="例：熟柿">
+
+<label>著者</label>
+<input id="author" type="text" placeholder="例：永井紗耶子">
+
+<label>読了日</label>
+<input id="date" type="date">
+
+<label>評価</label>
+<select id="rating">
+<option value="5">★★★★★</option>
+<option value="4">★★★★☆</option>
+<option value="3">★★★☆☆</option>
+<option value="2">★★☆☆☆</option>
+<option value="1">★☆☆☆☆</option>
+</select>
+
+<label>感想</label>
+<textarea id="comment" placeholder="この本の感想を入力"></textarea>
+
+<button onclick="addBook()">登録する</button>
+
+</div>
+
+<div class="card">
+
+<div class="count">
+読了した本：<span id="count">0</span>冊
+</div>
+
+</div>
+
+<div class="card">
+
+<h2>📖 読書履歴</h2>
+
+<input class="search"
+       id="search"
+       type="text"
+       placeholder="タイトル・著者で検索"
+       oninput="displayBooks()">
+
+<div id="bookList"></div>
+
+</div>
+
+</div>
+
+<script>
+
+let books = JSON.parse(localStorage.getItem("books")) || [];
+
+document.getElementById("date").value =
+    new Date().toISOString().split("T")[0];
+
+function saveBooks() {
+    localStorage.setItem("books", JSON.stringify(books));
+}
+
+function addBook() {
+
+    const title = document.getElementById("title").value.trim();
+    const author = document.getElementById("author").value.trim();
+    const date = document.getElementById("date").value;
+    const rating = document.getElementById("rating").value;
+    const comment = document.getElementById("comment").value.trim();
+
+    if (!title) {
+        alert("タイトルを入力してください");
+        return;
+    }
+
+    const book = {
+        id: Date.now(),
+        title,
+        author,
+        date,
+        rating,
+        comment
+    };
+
+    books.unshift(book);
+
+    saveBooks();
+    displayBooks();
+
+    document.getElementById("title").value = "";
+    document.getElementById("author").value = "";
+    document.getElementById("comment").value = "";
+
+    alert("登録しました！");
+}
+
+function deleteBook(id) {
+
+    if (!confirm("この本を削除しますか？")) {
+        return;
+    }
+
+    books = books.filter(book => book.id !== id);
+
+    saveBooks();
+    displayBooks();
+}
+
+function displayBooks() {
+
+    const list = document.getElementById("bookList");
+    const search = document.getElementById("search").value.toLowerCase();
+
+    const filtered = books.filter(book =>
+        book.title.toLowerCase().includes(search) ||
+        book.author.toLowerCase().includes(search)
+    );
+
+    document.getElementById("count").textContent = books.length;
+
+    if (filtered.length === 0) {
+        list.innerHTML = "<p>まだ本が登録されていません。</p>";
+        return;
+    }
+
+    list.innerHTML = filtered.map(book => {
+
+        const stars = "★".repeat(book.rating) +
+                      "☆".repeat(5 - book.rating);
+
+        return `
+        <div class="book">
+
+            <div class="book-title">
+                『${escapeHtml(book.title)}』
+            </div>
+
+            <div class="book-author">
+                ${escapeHtml(book.author)}
+            </div>
+
+            <div class="rating">
+                ${stars}
+            </div>
+
+            <div class="book-date">
+                読了日：${book.date}
+            </div>
+
+            ${
+                book.comment
+                ? `<div class="book-comment">${escapeHtml(book.comment)}</div>`
+                : ""
+            }
+
+            <button class="delete"
+                    onclick="deleteBook(${book.id})">
+                削除
+            </button>
+
+        </div>
+        `;
+
+    }).join("");
+}
+
+function escapeHtml(text) {
+
+    const div = document.createElement("div");
+    div.textContent = text;
+    return div.innerHTML;
+}
+
+displayBooks();
+
+</script>
+
+</body>
+</html>
